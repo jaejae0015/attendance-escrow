@@ -76,6 +76,14 @@ test('existing fixed-six ABI blocks smaller rosters before any transaction, stil
     if (count < 6) assert.match(h.errors[0], /6명 등록만 지원/);
   }
 });
+test('fixed-six contract limitation is visible before submission and follows roster size', () => {
+  const h = harness(true);
+  assert.match(vm.runInContext('rosterBackendNotice(rosterSize())', h.context), /2명으로는 아직 등록·예치/);
+  h.fill(6);
+  assert.match(vm.runInContext('rosterBackendNotice(rosterSize())', h.context), /6명으로 등록할 수/);
+  const dynamic = harness();
+  assert.equal(vm.runInContext('rosterBackendNotice(2)', dynamic.context), '');
+});
 test('blank, invalid, duplicate and zero addresses never submit', async () => {
   for (const kind of ['blank', 'invalid', 'duplicate', 'zero']) {
     const h = harness(); h.fill(2);

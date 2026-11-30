@@ -327,11 +327,19 @@
 
   const rosterInputs = () => Array.from($("rosterFields").querySelectorAll("input"));
   const rosterSize = () => rosterInputs().length;
+  function rosterBackendNotice(count) {
+    const input = escrow?.interface.getFunction("createStudy")?.inputs[0];
+    if (!input || input.baseType !== "array" || input.arrayLength === -1) return "";
+    return count === input.arrayLength
+      ? `현재 계약에 ${count}명으로 등록할 수 있어요.`
+      : `명단은 2~6명으로 입력할 수 있어요. 현재 계약은 ${input.arrayLength}명 등록만 지원하므로, ${count}명으로는 아직 등록·예치를 진행할 수 없어요.`;
+  }
   function syncRosterSummary() {
     const count = rosterSize();
     $("rosterCount").textContent = `${count} / ${MAX_MEMBERS}명`;
     $("btnAddMember").disabled = count >= MAX_MEMBERS;
     $("btnCreate").textContent = `이 ${count}명으로 스터디 등록`;
+    if ($("rosterBackendHint")) $("rosterBackendHint").textContent = rosterBackendNotice(count);
     if (S.st === ST_NONE) {
       renderHome(); renderDeposit(); renderSettle(); renderActions();
     }
@@ -988,6 +996,7 @@
     const { st, members, depFlags, depCount, myDep, total, cfg, rounds, depDeadline, now, sdtBal, isMember } = S;
     const all = members.length > 0 && depCount === members.length;
     $("createCard").hidden = !(connected && st === ST_NONE);
+    if ($("rosterBackendHint")) $("rosterBackendHint").textContent = rosterBackendNotice(rosterSize());
     $("depSub").textContent = st === ST_NONE ? `먼저 스터디원 ${rosterSize()}명을 등록해요` : st !== ST_CREATED ? "예치는 끝났어요" : myDep ? "내 보증금은 들어가 있어요" : "보증금을 걸면 스터디가 시작돼요";
     $("depTotal").textContent = fmt(total);
     $("depDesc").textContent = `${rounds}회 × ${fmt(cfg.perRound)} SDT`;
