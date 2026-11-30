@@ -4,6 +4,7 @@ node_modules/
 /scripts/_read_sepolia.js
 /web_old/
 /web_corrupt/
+/web_badhtml/
 .env
 .env.*
 artifacts/

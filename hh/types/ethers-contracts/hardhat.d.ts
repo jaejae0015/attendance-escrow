@@ -12,23 +12,23 @@ declare module "@nomicfoundation/hardhat-ethers/types" {
   interface HardhatEthersHelpers extends HardhatEthersHelpersBase {
   getContractFactory(name: 'IERC5192', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IERC5192__factory>
 getContractFactory(name: 'StudyAttendanceSBT', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.StudyAttendanceSBT__factory>
-getContractFactory(name: 'StudyEscrow', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.StudyEscrow__factory>
 getContractFactory(name: 'StudyDepositToken', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.StudyDepositToken__factory>
+getContractFactory(name: 'StudyEscrow', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.StudyEscrow__factory>
 
   getContractAt(name: 'IERC5192', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IERC5192>
 getContractAt(name: 'StudyAttendanceSBT', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.StudyAttendanceSBT>
-getContractAt(name: 'StudyEscrow', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.StudyEscrow>
 getContractAt(name: 'StudyDepositToken', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.StudyDepositToken>
+getContractAt(name: 'StudyEscrow', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.StudyEscrow>
 
   deployContract(name: 'IERC5192', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'StudyAttendanceSBT', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyAttendanceSBT>
-deployContract(name: 'StudyEscrow', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyEscrow>
 deployContract(name: 'StudyDepositToken', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyDepositToken>
+deployContract(name: 'StudyEscrow', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyEscrow>
 
   deployContract(name: 'IERC5192', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'StudyAttendanceSBT', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyAttendanceSBT>
-deployContract(name: 'StudyEscrow', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyEscrow>
 deployContract(name: 'StudyDepositToken', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyDepositToken>
+deployContract(name: 'StudyEscrow', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.StudyEscrow>
 
     // default types
     getContractFactory(

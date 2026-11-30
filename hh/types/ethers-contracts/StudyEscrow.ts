@@ -28,7 +28,7 @@ export declare namespace StudyEscrow {
     }
 
   export interface StudyEscrowInterface extends Interface {
-    getFunction(nameOrSignature: "ATTEST_THRESHOLD" | "ATTEST_WINDOW" | "DEPOSIT_AMOUNT" | "DEPOSIT_WINDOW" | "DISPUTE_DELAY" | "EXCUSED_YES" | "FALSE_PROOF_YES" | "FINALIZE_DELAY" | "HALF_SHARE" | "LATE_GRACE" | "MEMBER_COUNT" | "PERFECT_ROUND" | "ROUND_SHARE" | "TOTAL_ROUNDS" | "VOTING_PERIOD" | "WALLET_YES" | "attended" | "attest" | "badgeId" | "cancelStudy" | "carryOver" | "claimable" | "createStudy" | "createdAt" | "currentRound" | "deposit" | "depositDeadline" | "deposited" | "depositedCount" | "executeProposal" | "finalizeStudy" | "finalized" | "getMembers" | "getProposal" | "getRound" | "getStudyOverview" | "getSubmission" | "hasAttested" | "leaveStudy" | "leftFromRound" | "leftSeat" | "memberIndexPlusOne" | "members" | "openRound" | "perfectBadge" | "previewRecognition" | "proposalCount" | "propose" | "raiseDispute" | "roundPayout" | "sbt" | "settleRound" | "settlementReadyAt" | "status" | "submitProof" | "token" | "totalAttestsGiven" | "totalClaimable" | "vote" | "voted" | "withdraw" | "withdrawableOf"): FunctionFragment;
+    getFunction(nameOrSignature: "ATTEST_THRESHOLD" | "ATTEST_WINDOW" | "DEPOSIT_AMOUNT" | "DEPOSIT_WINDOW" | "DISPUTE_DELAY" | "EXCUSED_YES" | "FALSE_PROOF_YES" | "FINALIZE_DELAY" | "HALF_SHARE" | "LATE_GRACE" | "MAX_MEMBERS" | "MIN_MEMBERS" | "PERFECT_ROUND" | "ROUND_SHARE" | "TOTAL_ROUNDS" | "VOTING_PERIOD" | "WALLET_YES" | "attended" | "attest" | "attestThreshold" | "badgeId" | "cancelStudy" | "carryOver" | "claimable" | "createStudy" | "createdAt" | "currentRound" | "deposit" | "depositDeadline" | "deposited" | "depositedCount" | "executeProposal" | "finalizeStudy" | "finalized" | "getMembers" | "getProposal" | "getRound" | "getStudyOverview" | "getSubmission" | "hasAttested" | "leaveStudy" | "leftFromRound" | "leftSeat" | "memberCount" | "memberIndexPlusOne" | "members" | "openRound" | "perfectBadge" | "previewRecognition" | "proposalCount" | "propose" | "raiseDispute" | "roundPayout" | "sbt" | "settleRound" | "settlementReadyAt" | "status" | "submitProof" | "token" | "totalAttestsGiven" | "totalClaimable" | "vote" | "voted" | "walletYes" | "withdraw" | "withdrawableOf"): FunctionFragment;
 
     getEvent(nameOrSignatureOrTopic: "Attested" | "Deposited" | "DisputeOpened" | "DisputeResolved" | "Distributed" | "MemberLeft" | "ProofSubmitted" | "ProposalCreated" | "ProposalExecuted" | "Refunded" | "RoundOpened" | "RoundSettled" | "StudyCreated" | "StudyFinalized" | "VoteCast" | "WalletReplaced"): EventFragment;
 
@@ -42,7 +42,8 @@ encodeFunctionData(functionFragment: 'FALSE_PROOF_YES', values?: undefined): str
 encodeFunctionData(functionFragment: 'FINALIZE_DELAY', values?: undefined): string;
 encodeFunctionData(functionFragment: 'HALF_SHARE', values?: undefined): string;
 encodeFunctionData(functionFragment: 'LATE_GRACE', values?: undefined): string;
-encodeFunctionData(functionFragment: 'MEMBER_COUNT', values?: undefined): string;
+encodeFunctionData(functionFragment: 'MAX_MEMBERS', values?: undefined): string;
+encodeFunctionData(functionFragment: 'MIN_MEMBERS', values?: undefined): string;
 encodeFunctionData(functionFragment: 'PERFECT_ROUND', values?: undefined): string;
 encodeFunctionData(functionFragment: 'ROUND_SHARE', values?: undefined): string;
 encodeFunctionData(functionFragment: 'TOTAL_ROUNDS', values?: undefined): string;
@@ -50,6 +51,7 @@ encodeFunctionData(functionFragment: 'VOTING_PERIOD', values?: undefined): strin
 encodeFunctionData(functionFragment: 'WALLET_YES', values?: undefined): string;
 encodeFunctionData(functionFragment: 'attended', values: [BigNumberish, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'attest', values: [AddressLike]): string;
+encodeFunctionData(functionFragment: 'attestThreshold', values?: undefined): string;
 encodeFunctionData(functionFragment: 'badgeId', values: [BigNumberish, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'cancelStudy', values?: undefined): string;
 encodeFunctionData(functionFragment: 'carryOver', values?: undefined): string;
@@ -73,6 +75,7 @@ encodeFunctionData(functionFragment: 'hasAttested', values: [BigNumberish, BigNu
 encodeFunctionData(functionFragment: 'leaveStudy', values?: undefined): string;
 encodeFunctionData(functionFragment: 'leftFromRound', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'leftSeat', values: [BigNumberish]): string;
+encodeFunctionData(functionFragment: 'memberCount', values?: undefined): string;
 encodeFunctionData(functionFragment: 'memberIndexPlusOne', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'members', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'openRound', values: [BigNumberish, BigNumberish]): string;
@@ -92,6 +95,7 @@ encodeFunctionData(functionFragment: 'totalAttestsGiven', values: [BigNumberish]
 encodeFunctionData(functionFragment: 'totalClaimable', values?: undefined): string;
 encodeFunctionData(functionFragment: 'vote', values: [BigNumberish, boolean]): string;
 encodeFunctionData(functionFragment: 'voted', values: [BigNumberish, BigNumberish]): string;
+encodeFunctionData(functionFragment: 'walletYes', values?: undefined): string;
 encodeFunctionData(functionFragment: 'withdraw', values?: undefined): string;
 encodeFunctionData(functionFragment: 'withdrawableOf', values: [AddressLike]): string;
 
@@ -105,7 +109,8 @@ decodeFunctionResult(functionFragment: 'FALSE_PROOF_YES', data: BytesLike): Resu
 decodeFunctionResult(functionFragment: 'FINALIZE_DELAY', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'HALF_SHARE', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'LATE_GRACE', data: BytesLike): Result;
-decodeFunctionResult(functionFragment: 'MEMBER_COUNT', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'MAX_MEMBERS', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'MIN_MEMBERS', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'PERFECT_ROUND', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'ROUND_SHARE', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'TOTAL_ROUNDS', data: BytesLike): Result;
@@ -113,6 +118,7 @@ decodeFunctionResult(functionFragment: 'VOTING_PERIOD', data: BytesLike): Result
 decodeFunctionResult(functionFragment: 'WALLET_YES', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'attended', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'attest', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'attestThreshold', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'badgeId', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'cancelStudy', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'carryOver', data: BytesLike): Result;
@@ -136,6 +142,7 @@ decodeFunctionResult(functionFragment: 'hasAttested', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'leaveStudy', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'leftFromRound', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'leftSeat', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'memberCount', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'memberIndexPlusOne', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'members', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'openRound', data: BytesLike): Result;
@@ -155,6 +162,7 @@ decodeFunctionResult(functionFragment: 'totalAttestsGiven', data: BytesLike): Re
 decodeFunctionResult(functionFragment: 'totalClaimable', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'vote', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'voted', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'walletYes', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'withdrawableOf', data: BytesLike): Result;
   }
@@ -466,7 +474,15 @@ decodeFunctionResult(functionFragment: 'withdrawableOf', data: BytesLike): Resul
     
 
     
-    MEMBER_COUNT: TypedContractMethod<
+    MAX_MEMBERS: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
+    MIN_MEMBERS: TypedContractMethod<
       [],
       [bigint],
       'view'
@@ -526,6 +542,14 @@ decodeFunctionResult(functionFragment: 'withdrawableOf', data: BytesLike): Resul
       [member: AddressLike, ],
       [void],
       'nonpayable'
+    >
+    
+
+    
+    attestThreshold: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
     >
     
 
@@ -714,6 +738,14 @@ decodeFunctionResult(functionFragment: 'withdrawableOf', data: BytesLike): Resul
     
 
     
+    memberCount: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
     memberIndexPlusOne: TypedContractMethod<
       [account: AddressLike, ],
       [bigint],
@@ -866,6 +898,14 @@ decodeFunctionResult(functionFragment: 'withdrawableOf', data: BytesLike): Resul
     
 
     
+    walletYes: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
     withdraw: TypedContractMethod<
       [],
       [void],
@@ -934,7 +974,12 @@ getFunction(nameOrSignature: 'LATE_GRACE'): TypedContractMethod<
       [bigint],
       'view'
     >;
-getFunction(nameOrSignature: 'MEMBER_COUNT'): TypedContractMethod<
+getFunction(nameOrSignature: 'MAX_MEMBERS'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
+getFunction(nameOrSignature: 'MIN_MEMBERS'): TypedContractMethod<
       [],
       [bigint],
       'view'
@@ -973,6 +1018,11 @@ getFunction(nameOrSignature: 'attest'): TypedContractMethod<
       [member: AddressLike, ],
       [void],
       'nonpayable'
+    >;
+getFunction(nameOrSignature: 'attestThreshold'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
     >;
 getFunction(nameOrSignature: 'badgeId'): TypedContractMethod<
       [roundId: BigNumberish, index: BigNumberish, ],
@@ -1089,6 +1139,11 @@ getFunction(nameOrSignature: 'leftSeat'): TypedContractMethod<
       [boolean],
       'view'
     >;
+getFunction(nameOrSignature: 'memberCount'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'memberIndexPlusOne'): TypedContractMethod<
       [account: AddressLike, ],
       [bigint],
@@ -1184,6 +1239,11 @@ getFunction(nameOrSignature: 'voted'): TypedContractMethod<
       [boolean],
       'view'
     >;
+getFunction(nameOrSignature: 'walletYes'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'withdraw'): TypedContractMethod<
       [],
       [void],
@@ -1262,7 +1322,7 @@ getEvent(key: 'WalletReplaced'): TypedContractEvent<WalletReplacedEvent.InputTup
       RoundSettled: TypedContractEvent<RoundSettledEvent.InputTuple, RoundSettledEvent.OutputTuple, RoundSettledEvent.OutputObject>;
     
 
-      'StudyCreated(address[6],uint64)': TypedContractEvent<StudyCreatedEvent.InputTuple, StudyCreatedEvent.OutputTuple, StudyCreatedEvent.OutputObject>;
+      'StudyCreated(address[],uint64)': TypedContractEvent<StudyCreatedEvent.InputTuple, StudyCreatedEvent.OutputTuple, StudyCreatedEvent.OutputObject>;
       StudyCreated: TypedContractEvent<StudyCreatedEvent.InputTuple, StudyCreatedEvent.OutputTuple, StudyCreatedEvent.OutputObject>;
     
 

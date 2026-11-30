@@ -8,12 +8,12 @@ import {StudyAttendanceSBT} from "./StudyAttendanceSBT.sol";
 
 /**
  * @title StudyEscrow
- * @notice 6인 7회차 스터디의 SDT 보증금 에스크로.
- *         출석은 본인을 제외한 5명 중 3명의 확인(3-of-5)으로 인정하고,
+ * @notice 2~6인 7회차 스터디의 SDT 보증금 에스크로.
+ *         출석은 본인을 제외한 인원의 과반 확인으로 인정한다. 6명이면 3명이다.
  *         정산금은 컨트랙트가 밀어 보내지 않고 withdraw()로 당겨 간다.
  *
  * - 1인 예치 35,000 SDT = 회차 몫 5,000 SDT x 7
- * - 생성 후 72시간 안에 6명이 모두 예치해야 시작. 미달이면 전액 환불
+ * - 생성 후 72시간 안에 등록한 인원이 모두 예치해야 시작. 미달이면 전액 환불
  * - 정시 제출 + 확인 3표: 5,000 SDT와 몰수분 분배
  * - 마감 후 24시간 이내 제출(지각) + 확인 3표: 2,500 SDT만 환급
  * - 결석 몫과 지각 몰수 50%는 그 회차 정시 출석자에게 균등 분배
@@ -23,7 +23,8 @@ import {StudyAttendanceSBT} from "./StudyAttendanceSBT.sol";
 contract StudyEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    uint8 public constant MEMBER_COUNT = 6;
+    uint8 public constant MIN_MEMBERS = 2;
+    uint8 public constant MAX_MEMBERS = 6;
     uint8 public constant TOTAL_ROUNDS = 7;
     uint8 public constant ATTEST_THRESHOLD = 3;
     uint8 public constant EXCUSED_YES = 3;
@@ -98,10 +99,10 @@ contract StudyEscrow is ReentrancyGuard {
 
     struct StudyOverview {
         Status status;
-        address[6] memberAccounts;
-        bool[6] depositedFlags;
-        bool[6] hasLeft;
-        uint8[6] leaveFromRound;
+        address[] memberAccounts;
+        bool[] depositedFlags;
+        bool[] hasLeft;
+        uint8[] leaveFromRound;
         uint64 createdAt;
         uint64 depositDeadline;
         uint8 currentRound;
@@ -156,6 +157,7 @@ contract StudyEscrow is ReentrancyGuard {
     StudyAttendanceSBT public immutable sbt;
 
     Status public status;
+    uint8 public memberCount;
     address[6] public members;
     mapping(address account => uint8 indexPlusOne) public memberIndexPlusOne;
 
@@ -193,7 +195,7 @@ contract StudyEscrow is ReentrancyGuard {
     event DisputeOpened(uint256 indexed roundId, address indexed by, uint64 until);
     event DisputeResolved(uint256 indexed roundId);
     event Refunded(address indexed member, uint256 amount);
-    event StudyCreated(address[6] roster, uint64 depositDeadline);
+    event StudyCreated(address[] roster, uint64 depositDeadline);
     event RoundOpened(uint256 indexed roundId, uint64 submitDeadline, uint64 attestDeadline);
     event MemberLeft(address indexed member, uint8 fromRound);
     event ProposalCreated(
@@ -206,6 +208,7 @@ contract StudyEscrow is ReentrancyGuard {
 
     error ZeroAddress();
     error StudyAlreadyCreated();
+    error InvalidRoster();
     error DuplicateMember();
     error NotMember();
     error InvalidStatus();
@@ -251,16 +254,19 @@ contract StudyEscrow is ReentrancyGuard {
         sbt = sbt_;
     }
 
-    /// @notice 스터디원 6명을 등록하고 72시간 예치 기한을 연다.
-    function createStudy(address[6] calldata roster) external {
+    /// @notice 스터디원 2~6명을 등록하고 72시간 예치 기한을 연다.
+    function createStudy(address[] calldata roster) external {
         if (status != Status.None) revert StudyAlreadyCreated();
+        uint256 count = roster.length;
+        if (count < MIN_MEMBERS || count > MAX_MEMBERS) revert InvalidRoster();
+        memberCount = uint8(count);
 
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint256 i = 0; i < count; ++i) {
             address account = roster[i];
             if (account == address(0)) revert ZeroAddress();
             if (memberIndexPlusOne[account] != 0) revert DuplicateMember();
             members[i] = account;
-            memberIndexPlusOne[account] = i + 1;
+            memberIndexPlusOne[account] = uint8(i) + 1;
         }
 
         status = Status.Created;
@@ -269,7 +275,7 @@ contract StudyEscrow is ReentrancyGuard {
         emit StudyCreated(roster, depositDeadline);
     }
 
-    /// @notice 35,000 SDT를 예치한다. 기한 내 6명이 모두 예치하면 스터디가 시작된다.
+    /// @notice 35,000 SDT를 예치한다. 기한 내 등록 인원이 모두 예치하면 스터디가 시작된다.
     function deposit() external nonReentrant onlyMember {
         if (status != Status.Created) revert InvalidStatus();
         if (block.timestamp > depositDeadline) revert DepositWindowClosed();
@@ -279,7 +285,7 @@ contract StudyEscrow is ReentrancyGuard {
 
         deposited[idx] = true;
         depositedCount += 1;
-        if (depositedCount == MEMBER_COUNT) status = Status.Active;
+        if (depositedCount == memberCount) status = Status.Active;
 
         token.safeTransferFrom(msg.sender, address(this), DEPOSIT_AMOUNT);
         emit Deposited(msg.sender, DEPOSIT_AMOUNT);
@@ -291,7 +297,7 @@ contract StudyEscrow is ReentrancyGuard {
         if (block.timestamp <= depositDeadline) revert DepositWindowOpen();
 
         status = Status.Cancelled;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (!deposited[i]) continue;
             deposited[i] = false;
             token.safeTransfer(members[i], DEPOSIT_AMOUNT);
@@ -390,7 +396,7 @@ contract StudyEscrow is ReentrancyGuard {
         round_.settled = true;
         round_.settledAt = uint64(block.timestamp);
 
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             uint8 kind = _classify(roundId, i);
             uint256 payout = _basePayout(kind, round_.attesterPenalized[i]);
             if (kind == ON_TIME && !round_.attesterPenalized[i] && recipients > 0) payout += share;
@@ -438,12 +444,12 @@ contract StudyEscrow is ReentrancyGuard {
         uint256 balance = token.balanceOf(address(this));
         uint256 leftover = balance > totalClaimable ? balance - totalClaimable : 0;
         uint8 perfectCount = _perfectCount();
-        uint8 recipients = perfectCount == 0 ? MEMBER_COUNT : perfectCount;
+        uint8 recipients = perfectCount == 0 ? memberCount : perfectCount;
         uint256 share = leftover / recipients;
         uint256 remainder = leftover % recipients;
         uint8 cursor;
 
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             bool perfect = _isPerfect(i);
             if (perfect) perfectBadge[i] = sbt.mint(members[i], PERFECT_ROUND, totalAttestsGiven[i]);
             if (perfectCount > 0 && !perfect) continue;
@@ -517,7 +523,7 @@ contract StudyEscrow is ReentrancyGuard {
 
     /**
      * @notice 24시간 투표가 끝난 뒤 정족수를 넘은 안건을 실행한다.
-     * @dev 공결은 신청자 제외 과반(3/5), 허위 증빙도 당사자 제외 과반(3/5), 지갑 교체는 2/3(4/6).
+     * @dev 공결·허위 증빙은 당사자 제외 과반, 지갑 교체는 재적 인원의 2/3. 6명이면 각각 3표, 4표.
      */
     function executeProposal(uint256 proposalId) external nonReentrant {
         Proposal storage proposal_ = proposals[proposalId];
@@ -533,13 +539,18 @@ contract StudyEscrow is ReentrancyGuard {
         emit ProposalExecuted(proposalId);
     }
 
-    function getMembers() external view returns (address[6] memory) {
-        return members;
+    function getMembers() external view returns (address[] memory list) {
+        list = new address[](memberCount);
+        for (uint8 i = 0; i < memberCount; ++i) list[i] = members[i];
     }
 
     function getStudyOverview() external view returns (StudyOverview memory overview) {
+        uint8 n = memberCount;
         overview.status = status;
-        overview.memberAccounts = members;
+        overview.memberAccounts = new address[](n);
+        overview.depositedFlags = new bool[](n);
+        overview.hasLeft = new bool[](n);
+        overview.leaveFromRound = new uint8[](n);
         overview.createdAt = createdAt;
         overview.depositDeadline = depositDeadline;
         overview.currentRound = currentRound;
@@ -549,7 +560,8 @@ contract StudyEscrow is ReentrancyGuard {
         overview.isFinalized = finalized;
         overview.attendanceSbt = address(sbt);
         overview.depositToken = address(token);
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < n; ++i) {
+            overview.memberAccounts[i] = members[i];
             overview.depositedFlags[i] = deposited[i];
             overview.hasLeft[i] = leftSeat[i];
             overview.leaveFromRound[i] = leftFromRound[i];
@@ -578,7 +590,7 @@ contract StudyEscrow is ReentrancyGuard {
         view_.attesterPenalized = round_.attesterPenalized;
         view_.attestCount = round_.attestCount;
         view_.attestsGiven = round_.attestsGiven;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             view_.attendedRound[i] = attended[roundId][i];
         }
     }
@@ -601,7 +613,7 @@ contract StudyEscrow is ReentrancyGuard {
             uint8 kind = _classify(roundId, idx);
             view_.recognized = kind == ON_TIME || kind == LATE;
         }
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             view_.attestedBySeat[i] = hasAttested[roundId][i][idx];
         }
     }
@@ -617,7 +629,7 @@ contract StudyEscrow is ReentrancyGuard {
     function settlementReadyAt(uint8 roundId) public view returns (uint256 readyAt) {
         Round storage round_ = rounds[roundId];
         readyAt = round_.attestDeadline;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (!round_.submitted[i] || !round_.late[i]) continue;
             uint256 closeAt = uint256(round_.submittedAt[i]) + ATTEST_WINDOW;
             if (closeAt > readyAt) readyAt = closeAt;
@@ -647,7 +659,7 @@ contract StudyEscrow is ReentrancyGuard {
     function _accountRound(uint8 roundId) internal returns (uint8 recipients, uint256 share, uint256 distributedPot) {
         Round storage round_ = rounds[roundId];
         uint256 pot = carryOver;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             uint8 kind = _classify(roundId, i);
             bool penalized = round_.attesterPenalized[i];
             if (kind == ON_TIME) {
@@ -694,10 +706,23 @@ contract StudyEscrow is ReentrancyGuard {
         return voter != proposal_.targetIndex;
     }
 
+    /// @notice 출석·공결·허위 증빙에 필요한 표. 본인 제외 과반이며, 6명이면 3이다.
+    function attestThreshold() public view returns (uint8) {
+        if (memberCount < MIN_MEMBERS) return ATTEST_THRESHOLD;
+        uint8 others = memberCount - 1;
+        uint8 need = (others + 1) / 2;
+        return need == 0 ? 1 : need;
+    }
+
+    /// @notice 지갑 교체에 필요한 찬성. 재적의 2/3이며, 6명이면 4이다.
+    function walletYes() public view returns (uint8) {
+        if (memberCount < MIN_MEMBERS) return WALLET_YES;
+        return uint8((uint16(memberCount) * 2 + 2) / 3);
+    }
+
     function _passed(Proposal storage proposal_) internal view returns (bool) {
-        if (proposal_.proposalType == ProposalType.WalletReplace) return proposal_.yesVotes >= WALLET_YES;
-        if (proposal_.proposalType == ProposalType.ExcusedAbsence) return proposal_.yesVotes >= EXCUSED_YES;
-        return proposal_.yesVotes >= FALSE_PROOF_YES;
+        if (proposal_.proposalType == ProposalType.WalletReplace) return proposal_.yesVotes >= walletYes();
+        return proposal_.yesVotes >= attestThreshold();
     }
 
     function _executeExcused(Proposal storage proposal_) internal {
@@ -714,7 +739,7 @@ contract StudyEscrow is ReentrancyGuard {
         round_.fraud[target] = true;
 
         bool[6] memory newlyPenalized;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (!hasAttested[roundId][i][target] || round_.attesterPenalized[i]) continue;
             newlyPenalized[i] = true;
             round_.attesterPenalized[i] = true;
@@ -729,7 +754,7 @@ contract StudyEscrow is ReentrancyGuard {
         }
 
         uint256 seized = _slash(roundId, target, roundPayout[roundId][target]);
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (!newlyPenalized[i]) continue;
             uint256 penalty = HALF_SHARE;
             if (penalty > roundPayout[roundId][i]) penalty = roundPayout[roundId][i];
@@ -767,7 +792,7 @@ contract StudyEscrow is ReentrancyGuard {
         Round storage round_ = rounds[roundId];
         if (round_.fraud[idx] || _hasLeft(idx, roundId)) return ABSENT;
         if (round_.excused[idx]) return ON_TIME;
-        if (!round_.submitted[idx] || round_.attestCount[idx] < ATTEST_THRESHOLD) return ABSENT;
+        if (!round_.submitted[idx] || round_.attestCount[idx] < attestThreshold()) return ABSENT;
         if (round_.late[idx]) return LATE;
         return ON_TIME;
     }
@@ -803,7 +828,7 @@ contract StudyEscrow is ReentrancyGuard {
     }
 
     function _perfectCount() internal view returns (uint8 count) {
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (_isPerfect(i)) count += 1;
         }
     }
@@ -826,7 +851,7 @@ contract StudyEscrow is ReentrancyGuard {
     function _redistribute(uint8 roundId, uint256 seized) internal {
         if (seized == 0) return;
         uint8 recipients;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (_keepsHonestShare(roundId, i)) recipients += 1;
         }
         if (recipients == 0) {
@@ -836,7 +861,7 @@ contract StudyEscrow is ReentrancyGuard {
         uint256 share = seized / recipients;
         uint256 remainder = seized % recipients;
         uint8 cursor;
-        for (uint8 i = 0; i < MEMBER_COUNT; ++i) {
+        for (uint8 i = 0; i < memberCount; ++i) {
             if (!_keepsHonestShare(roundId, i)) continue;
             uint256 amount = share;
             if (cursor < remainder) amount += 1;

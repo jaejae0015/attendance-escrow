@@ -45,6 +45,7 @@
     NothingToWithdraw: "인출할 금액이 없어요",
     AlreadyFinalized: "이미 최종 정산됐어요",
     StudyAlreadyCreated: "이미 스터디가 등록돼 있어요",
+    InvalidRoster: "스터디원은 2명 이상, 6명 이하로 등록해 주세요",
     DuplicateMember: "같은 지갑이 두 번 들어 있어요",
     ZeroAddress: "주소가 비어 있어요",
     MemberLeftStudy: "이 회차에 참여하지 않는 스터디원이에요",
@@ -686,6 +687,10 @@
     }
     const now = Number(block.timestamp);
     const st = Number(overview.status);
+    if (st !== ST_NONE && escrowRead.attestThreshold) {
+      try { cfg = { ...cfg, threshold: Number(await escrowRead.attestThreshold()) }; }
+      catch (_) { /* 인원별 정족수를 못 읽으면 6명 기준 값을 유지 */ }
+    }
     const members = st === ST_NONE ? [] : Array.from(overview.memberAccounts);
     const r = Number(overview.currentRound);
     const myIdx = members.findIndex(a => same(a, me));

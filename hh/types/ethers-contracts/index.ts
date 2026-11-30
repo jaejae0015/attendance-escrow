@@ -10,5 +10,5 @@ export type { IERC5192 } from './StudyAttendanceSBT.sol/IERC5192.js';
 export { IERC5192__factory } from './factories/StudyAttendanceSBT.sol/IERC5192__factory.js';
 export type { StudyAttendanceSBT } from './StudyAttendanceSBT.sol/StudyAttendanceSBT.js';
 export { StudyAttendanceSBT__factory } from './factories/StudyAttendanceSBT.sol/StudyAttendanceSBT__factory.js';
-export { StudyEscrow__factory } from './factories/StudyEscrow__factory.js';
 export { StudyDepositToken__factory } from './factories/StudyDepositToken__factory.js';
+export { StudyEscrow__factory } from './factories/StudyEscrow__factory.js';

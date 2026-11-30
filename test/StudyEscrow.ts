@@ -25,5 +25,27 @@ describe("배포된 컨트랙트 형태", function () {
     expect(overview.depositToken).to.equal(await token.getAddress());
     expect(overview.attendanceSbt).to.equal(await sbt.getAddress());
     expect(overview.memberAccounts[0]).to.equal(a.address);
+    expect(overview.memberAccounts.length).to.equal(6);
+    expect(await escrow.attestThreshold()).to.equal(3n);
+    expect(await escrow.walletYes()).to.equal(4n);
+  });
+
+  it("2명으로도 스터디를 만들고, 1명이나 7명은 거절한다", async function () {
+    const [, a, b, c, d, e, f, g] = await ethers.getSigners();
+    const token = await ethers.deployContract("StudyDepositToken");
+    const sbt = await ethers.deployContract("StudyAttendanceSBT");
+    const escrow = await ethers.deployContract("StudyEscrow", [await token.getAddress(), await sbt.getAddress()]);
+
+    await expect(escrow.createStudy([a.address])).to.be.revertedWithCustomError(escrow, "InvalidRoster");
+    await expect(escrow.createStudy([a.address, b.address, c.address, d.address, e.address, f.address, g.address]))
+      .to.be.revertedWithCustomError(escrow, "InvalidRoster");
+
+    await (await escrow.createStudy([a.address, b.address])).wait();
+    expect(await escrow.memberCount()).to.equal(2n);
+    expect(await escrow.status()).to.equal(1n);
+    expect(await escrow.attestThreshold()).to.equal(1n);
+    expect(await escrow.walletYes()).to.equal(2n);
+    const members = await escrow.getMembers();
+    expect(members).to.deep.equal([a.address, b.address]);
   });
 });
