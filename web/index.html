@@ -104,9 +104,14 @@
       <p class="lede" id="depSub">-</p>
       <div class="card" id="createCard" hidden>
         <div class="k">스터디 만들기</div>
-        <p class="d">스터디원 6명의 지갑을 등록하면 72시간 예치 기한이 열려요. 좌석 순서가 스터디원 A부터예요.</p>
+        <p class="d">기본 2명부터 등록해요. 연결한 지갑 주소를 첫 칸에 불러오며, 다른 주소로 수정할 수 있어요. 참여자는 최대 6명까지 추가할 수 있어요.</p>
         <div class="fields stack" id="rosterFields"></div>
-        <button class="btn small" id="btnCreate" type="button">이 6명으로 스터디 등록</button>
+        <button class="btn small outline" id="btnUseWallet" type="button">연결 지갑 불러오기</button>
+        <div class="roster-controls">
+          <button class="btn small outline" id="btnAddMember" type="button" aria-controls="rosterFields">+ 참여자 추가</button>
+          <span id="rosterCount" class="roster-count" role="status" aria-live="polite">2 / 6명</span>
+        </div>
+        <button class="btn small" id="btnCreate" type="button">이 2명으로 스터디 등록</button>
       </div>
       <div class="card center">
         <div class="k">예치할 금액</div>

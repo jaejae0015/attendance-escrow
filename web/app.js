@@ -4,6 +4,7 @@
 
   const CFG = window.APP_CONFIG || null;
   const ABI = window.APP_ABI || null;
+  const MIN_MEMBERS = 2, MAX_MEMBERS = 6;
   const LOCAL_CHAIN = 31337;
   const SEPOLIA = 11155111;
   const ST_NONE = 0, ST_CREATED = 1, ST_ACTIVE = 2, ST_CANCELLED = 3, ST_FINAL = 4;
@@ -324,11 +325,60 @@
     }
   }
 
-  function setupRoster() {
+  const rosterInputs = () => Array.from($("rosterFields").querySelectorAll("input"));
+  const rosterSize = () => rosterInputs().length;
+  function syncRosterSummary() {
+    const count = rosterSize();
+    $("rosterCount").textContent = `${count} / ${MAX_MEMBERS}명`;
+    $("btnAddMember").disabled = count >= MAX_MEMBERS;
+    $("btnCreate").textContent = `이 ${count}명으로 스터디 등록`;
+    if (S.st === ST_NONE) {
+      renderHome(); renderDeposit(); renderSettle(); renderActions();
+    }
+  }
+  function renderRoster(values, focusIndex = -1) {
     const wrap = $("rosterFields");
-    if (!wrap || wrap.childElementCount) return;
-    wrap.innerHTML = Array.from({ length: 6 }, (_, i) =>
-      `<label>${nm(i)}<input id="roster${i}" type="text" autocomplete="off" spellcheck="false" placeholder="0x로 시작하는 지갑 주소"></label>`).join("");
+    wrap.replaceChildren();
+    values.forEach((value, i) => {
+      const row = document.createElement("div");
+      row.className = "roster-row";
+      const label = document.createElement("label");
+      label.textContent = nm(i);
+      const input = document.createElement("input");
+      input.id = `roster${i}`; input.type = "text";
+      input.autocomplete = "off"; input.spellcheck = false;
+      input.placeholder = "0x로 시작하는 지갑 주소";
+      input.value = value; input.required = true;
+      label.appendChild(input); row.appendChild(label);
+      if (i >= MIN_MEMBERS) {
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.className = "sbtn line roster-remove";
+        remove.textContent = "삭제";
+        remove.setAttribute("aria-label", `${nm(i)} 삭제`);
+        remove.addEventListener("click", () => {
+          const current = rosterInputs().map(field => field.value);
+          current.splice(i, 1);
+          renderRoster(current, Math.min(i, current.length - 1));
+        });
+        row.appendChild(remove);
+      }
+      wrap.appendChild(row);
+    });
+    syncRosterSummary();
+    if (focusIndex >= 0) rosterInputs()[focusIndex]?.focus();
+  }
+  function setupRoster() {
+    renderRoster(Array(MIN_MEMBERS).fill(""));
+    $("btnUseWallet").addEventListener("click", () => {
+      if (!connected || !me) { msg("지갑을 먼저 연결해 주세요.", "err"); return; }
+      const first = $("roster0");
+      first.value = me; first.focus();
+    });
+    $("btnAddMember").addEventListener("click", () => {
+      const values = rosterInputs().map(input => input.value);
+      if (values.length >= MAX_MEMBERS) return;
+      values.push(""); renderRoster(values, values.length - 1);
+    });
   }
   function setupSheet() {
     const mode = $("mode"); mode.innerHTML = "";
@@ -867,7 +917,7 @@
   function renderHome() {
     const { st, r, rd, rounds, threshold, now, isMember, locked, bal, phase, myDep, hasProof, mine, hist, returned, settledN, depCount, members } = S;
     const need = members.length - depCount;
-    $("homeSub").textContent = st === ST_NONE ? "스터디원 6명을 등록하면 예치가 시작돼요"
+    $("homeSub").textContent = st === ST_NONE ? `스터디원 ${rosterSize()}명을 등록하면 예치가 시작돼요`
       : !isMember ? "등록된 스터디원 지갑이 아니에요"
       : st === ST_CREATED ? "전원이 예치하면 스터디가 시작돼요"
       : st === ST_CANCELLED ? "예치 기한 안에 전원이 넣지 않아 취소됐어요"
@@ -884,7 +934,7 @@
       : `${settledN} / ${rounds}회차 정산됨`;
 
     let k = "", t = "", d = "";
-    if (st === ST_NONE) { k = "등록 전"; t = "스터디 만들기"; d = "예치 화면에서 스터디원 6명의 지갑을 등록해요."; }
+    if (st === ST_NONE) { k = "등록 전"; t = "스터디 만들기"; d = "예치 화면에서 본인 포함 2~6명의 지갑을 등록해요."; }
     else if (!isMember) { k = "안내"; t = "스터디원 지갑으로 연결해 주세요"; d = "이 지갑은 스터디에 등록되어 있지 않아요. 정산 버튼은 누구나 누를 수 있어요."; }
     else if (st === ST_CREATED) { k = "시작 전"; t = "보증금 예치"; d = myDep ? `${need}명이 더 넣으면 스터디가 시작돼요.` : `${fmt(S.total)} SDT를 넣으면 돼요. ${ts(S.depDeadline)}까지 · ${remain(S.depDeadline, now)}`; }
     else if (st === ST_ACTIVE && r > 0 && !rd.settled) {
@@ -938,10 +988,10 @@
     const { st, members, depFlags, depCount, myDep, total, cfg, rounds, depDeadline, now, sdtBal, isMember } = S;
     const all = members.length > 0 && depCount === members.length;
     $("createCard").hidden = !(connected && st === ST_NONE);
-    $("depSub").textContent = st === ST_NONE ? "먼저 스터디원 6명을 등록해요" : st !== ST_CREATED ? "예치는 끝났어요" : myDep ? "내 보증금은 들어가 있어요" : "보증금을 걸면 스터디가 시작돼요";
+    $("depSub").textContent = st === ST_NONE ? `먼저 스터디원 ${rosterSize()}명을 등록해요` : st !== ST_CREATED ? "예치는 끝났어요" : myDep ? "내 보증금은 들어가 있어요" : "보증금을 걸면 스터디가 시작돼요";
     $("depTotal").textContent = fmt(total);
     $("depDesc").textContent = `${rounds}회 × ${fmt(cfg.perRound)} SDT`;
-    $("depNote").textContent = st === ST_NONE ? "등록한 뒤 72시간 안에 6명이 35,000 SDT씩 넣으면 스터디가 시작돼요."
+    $("depNote").textContent = st === ST_NONE ? `등록한 뒤 72시간 안에 ${rosterSize()}명이 ${fmt(total)} SDT씩 넣으면 스터디가 시작돼요.`
       : st === ST_CREATED ? `${ts(depDeadline)}까지 전원이 예치하면 스터디가 시작돼요 (${remain(depDeadline, now)}). 기한을 넘기면 넣은 금액은 전액 지갑으로 돌아와요.`
       : st === ST_CANCELLED ? "예치 기한 안에 전원이 넣지 않아 취소됐어요. 넣은 SDT는 취소 트랜잭션으로 바로 돌아갔어요."
       : "전원이 예치해서 스터디가 시작됐어요. 정시 출석이면 회차 몫이 돌아오고, 결석·지각 몰수분은 정시 출석한 사람들이 나눠 가져요. 토큰은 정산 뒤 홈에서 인출해요.";
@@ -1049,7 +1099,7 @@
     const active = st === ST_ACTIVE;
     if (!active) {
       $("nextTitle").textContent = st === ST_FINAL ? "스터디가 끝났어요" : st === ST_CANCELLED ? "스터디가 취소됐어요" : st === ST_NONE ? "아직 등록 전이에요" : "아직 시작 전이에요";
-      $("nextDesc").textContent = st === ST_NONE ? "스터디원 6명을 등록하면 예치가 열려요." : st === ST_CREATED ? "전원이 예치하면 스터디가 시작돼요." : bal > 0n ? "돌려받을 금액을 인출할 수 있어요." : "돌려받을 금액이 없어요.";
+      $("nextDesc").textContent = st === ST_NONE ? "스터디원을 등록하면 예치가 열려요." : st === ST_CREATED ? "전원이 예치하면 스터디가 시작돼요." : bal > 0n ? "돌려받을 금액을 인출할 수 있어요." : "돌려받을 금액이 없어요.";
     } else if (r === 0 || rd.settled) {
       if (r < rounds) { $("nextTitle").textContent = `${r + 1}회차를 열 수 있어요`; $("nextDesc").textContent = `모듈 ${r + 1} · ${MODULES[r + 1] || ""}. 제출 마감과 확인 마감은 아래에서 정해요.`; }
       else { $("nextTitle").textContent = "최종 정산만 남았어요"; $("nextDesc").textContent = `마지막 정산 ${cfg.finalizeDelay / 86400}일 뒤에 개근 배지를 주고, 남은 잔액을 개근자(없으면 전원)에게 나눠요.`; }
@@ -1147,7 +1197,7 @@
     else if (bal > 0n) A.home = { t: `${fmt(bal)} SDT 인출하기`, f: () => tx("인출", () => escrow.withdraw()) };
     else A.home = { t: "끝났어요", dis: true };
 
-    if (st === ST_NONE) A.deposit = { t: "스터디원 6명을 등록하기", f: createFlow };
+    if (st === ST_NONE) A.deposit = { t: `스터디원 ${rosterSize()}명을 등록하기`, f: createFlow };
     else if (st !== ST_CREATED) A.deposit = { t: "예치가 끝났어요", dis: true };
     else if (!isMember) A.deposit = { t: "스터디원 지갑만 예치할 수 있어요", dis: true };
     else if (myDep) A.deposit = { t: "예치 완료", dis: true };
@@ -1199,11 +1249,24 @@
   }
   async function createFlow() {
     if (!connected) return tx("스터디 등록");
-    const raw = [0, 1, 2, 3, 4, 5].map(i => $(`roster${i}`)?.value.trim());
+    const raw = rosterInputs().map(input => input.value.trim());
+    if (raw.length < MIN_MEMBERS || raw.length > MAX_MEMBERS) {
+      msg("본인 포함 2~6명의 지갑을 등록해 주세요.", "err"); return;
+    }
     let addrs;
     try { addrs = raw.map(a => ethers.getAddress(a)); }
-    catch (_) { msg("지갑 주소 6개를 모두 확인해 주세요.", "err"); return; }
-    if (new Set(addrs.map(a => a.toLowerCase())).size !== 6) { msg("서로 다른 지갑 6개가 필요해요.", "err"); return; }
+    catch (_) { msg(`등록할 ${raw.length}명의 지갑 주소를 모두 확인해 주세요.`, "err"); return; }
+    if (addrs.some(a => same(a, ethers.ZeroAddress))) {
+      msg("0 주소는 스터디원으로 등록할 수 없어요.", "err"); return;
+    }
+    if (new Set(addrs.map(a => a.toLowerCase())).size !== addrs.length) {
+      msg("스터디원마다 서로 다른 지갑 주소가 필요해요.", "err"); return;
+    }
+    // A dynamic-array ABI is supplied together with the backend deployment.
+    const input = escrow.interface.getFunction("createStudy").inputs[0];
+    if (input.baseType === "array" && input.arrayLength !== -1 && input.arrayLength !== addrs.length) {
+      msg(`현재 스터디는 ${input.arrayLength}명 등록만 지원해요. 2~6명 등록 지원이 적용된 뒤 다시 시도해 주세요.`, "err"); return;
+    }
     await tx("스터디 등록", () => escrow.createStudy(addrs));
   }
   function openRoundFlow() {
