@@ -1,5 +1,5 @@
 // Sepolia 테스트넷에 배포된 StudyDepositToken, StudyAttendanceSBT, StudyEscrow.
-// 스터디원 명단은 체인에 없고, createStudy로 등록한다.
+// createStudy는 2명 이상 6명 이하를 받는다.
 window.APP_CONFIG = {
   "network": "sepolia",
   "chainId": 11155111,
@@ -8,9 +8,9 @@ window.APP_CONFIG = {
     "https://1rpc.io/sepolia",
     "https://sepolia.drpc.org"
   ],
-  "sdt": "0x77088516e1F406a4b05088f00061ffb2654190AD",
-  "sbt": "0x2E293185aca06Ee286C067781F0111859FBE2C08",
-  "escrow": "0xd0151E9FD1cdE12f88AFb738D35D780e018bd55f",
+  "sdt": "0x9E61CEDB16fbFeeadf0E3e7C472dE22BA449CD02",
+  "sbt": "0x8B89BF933F40dcCA4e5855C3a45FA247D323275B",
+  "escrow": "0x24D26D79128c8d6c72a2DC23dFAC488bebA71CDD",
   "config": {
     "perRound": "5000000000000000000000",
     "depositAmount": "35000000000000000000000",
