@@ -69,20 +69,13 @@ test('dynamic backend ABI receives exactly the selected 2 to 6 addresses', async
     assert.equal(h.sent[0].length, count); assert.equal(h.sent[0][0], h.wallet);
   }
 });
-test('existing fixed-six ABI blocks smaller rosters before any transaction, still permits six', async () => {
+test('frontend forwards 2 to 6 addresses without blocking based on the ABI array length', async () => {
   for (let count = 2; count <= 6; count++) {
     const h = harness(true); h.fill(count); await h.submit();
-    assert.equal(h.sent.length, count === 6 ? 1 : 0);
-    if (count < 6) assert.match(h.errors[0], /6명 등록만 지원/);
+    assert.equal(h.sent.length, 1);
+    assert.equal(h.sent[0].length, count);
+    assert.equal(h.errors.length, 0);
   }
-});
-test('fixed-six contract limitation is visible before submission and follows roster size', () => {
-  const h = harness(true);
-  assert.match(vm.runInContext('rosterBackendNotice(rosterSize())', h.context), /2명으로는 아직 등록·예치/);
-  h.fill(6);
-  assert.match(vm.runInContext('rosterBackendNotice(rosterSize())', h.context), /6명으로 등록할 수/);
-  const dynamic = harness();
-  assert.equal(vm.runInContext('rosterBackendNotice(2)', dynamic.context), '');
 });
 test('blank, invalid, duplicate and zero addresses never submit', async () => {
   for (const kind of ['blank', 'invalid', 'duplicate', 'zero']) {
