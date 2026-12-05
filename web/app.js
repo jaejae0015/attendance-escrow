@@ -174,11 +174,13 @@
   }
   function aliasRound(rd, lateWindow) {
     if (!rd) return null;
-    rd.proofDeadline = rd.submitDeadline;
-    rd.lateDeadline = Number(rd.submitDeadline) + lateWindow;
-    rd.pool = rd.distributed;
-    rd.presentCount = rd.onTimeCount;
-    return rd;
+    // ethers Result는 속성을 추가할 수 없다. 화면용 값은 복사본에 붙인다.
+    const plain = typeof rd.toObject === "function" ? rd.toObject(true) : { ...rd };
+    plain.proofDeadline = plain.submitDeadline;
+    plain.lateDeadline = Number(plain.submitDeadline) + lateWindow;
+    plain.pool = plain.distributed;
+    plain.presentCount = plain.onTimeCount;
+    return plain;
   }
 
   function sampleState(sc) {
