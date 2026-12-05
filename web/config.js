@@ -9,8 +9,8 @@ window.APP_CONFIG = {
     "https://sepolia.drpc.org"
   ],
   "sdt": "0x9E61CEDB16fbFeeadf0E3e7C472dE22BA449CD02",
-  "sbt": "0x8B89BF933F40dcCA4e5855C3a45FA247D323275B",
-  "escrow": "0x24D26D79128c8d6c72a2DC23dFAC488bebA71CDD",
+  "sbt": "0xB563982C4f12e9e95B7708B2638158971709A39b",
+  "escrow": "0xD6233a22f350Eb17864e5d4ecB27ebaa0f8F8839",
   "config": {
     "perRound": "5000000000000000000000",
     "depositAmount": "35000000000000000000000",
