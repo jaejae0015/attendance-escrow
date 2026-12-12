@@ -1114,7 +1114,7 @@
       $("nextTitle").textContent = `${r}회차 진행 중`;
       $("nextDesc").textContent = phase === 4 ? "정산 가능 시각이 지났어요. 정산하면 금액이 적립되고 출석·지각 배지가 발행돼요. 토큰은 홈에서 인출해요." : `정산 가능 ${ts(readyAt)} · ${remain(readyAt, now)}`;
     }
-    document.querySelector('.tabs [data-tab="settle"] .dot').classList.toggle("on", connected && active && r > 0 && rd && !rd.settled && phase === 4);
+    document.querySelector('.tabs [data-tab="settle"] .dot').classList.toggle("on", connected && active && r > 0 && rd && !rd.settled && phase >= 3);
   }
 
   let voteYes = 2;
@@ -1197,8 +1197,8 @@
     else if (st === ST_CREATED && !myDep) A.home = { t: "보증금 예치하러 가기", f: () => go("deposit") };
     else if (st === ST_CREATED) A.home = { t: "다른 스터디원 예치를 기다리는 중", dis: true };
     else if (active && open && phase <= 2 && !hasProof) A.home = { t: "학습 증빙 제출", f: () => go("proof") };
-    else if (active && open && phase <= 3) A.home = { t: "스터디원 증빙 확인하기", f: () => go("attest") };
-    else if (active && open && phase === 4) A.home = settle;
+    else if (active && open && phase <= 2) A.home = { t: "스터디원 증빙 확인하기", f: () => go("attest") };
+    else if (active && open) A.home = settle;
     else if (active && r < rounds) A.home = openNext;
     else if (active) A.home = finalize;
     else if (bal > 0n) A.home = { t: `${fmt(bal)} SDT 인출하기`, f: () => tx("인출", () => escrow.withdraw()) };
@@ -1218,8 +1218,7 @@
     else A.proof = { t: phase === 2 ? "지각으로 증빙 제출" : "증빙 제출", dis: !(steps.s1 && steps.s2 && pendingHash), f: () => tx("증빙 제출", () => escrow.submitProof(pendingHash)) };
 
     if (!active) A.settle = { t: bal > 0n ? `${fmt(bal)} SDT 인출하기` : "정산이 끝났어요", dis: bal === 0n, f: () => tx("인출", () => escrow.withdraw()) };
-    else if (open && phase === 4) A.settle = settle;
-    else if (open) A.settle = { t: "정산 가능 시각 뒤에 정산할 수 있어요", dis: true };
+    else if (open) A.settle = settle;
     else if (r < rounds) A.settle = canOpen ? openNext : { t: "스터디원만 회차를 열 수 있어요", dis: true };
     else A.settle = finalize;
 

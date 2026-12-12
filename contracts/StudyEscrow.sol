@@ -384,12 +384,12 @@ contract StudyEscrow is ReentrancyGuard {
         emit Attested(roundId, msg.sender, member);
     }
 
-    /// @notice 확인 마감과 분쟁 보류가 지난 뒤, 현재 회차를 한 번만 정산한다. 토큰은 보내지 않는다.
+    /// @notice 열린 현재 회차를 한 번만 정산한다. 토큰은 보내지 않는다.
+    /// @dev 화면의 정산 가능 시각은 settlementReadyAt으로 그대로 보여 준다. 호출 자체는 그 시각을 기다리지 않는다.
     function settleRound() external nonReentrant {
         uint8 roundId = currentRound;
         Round storage round_ = rounds[roundId];
         if (!round_.opened || round_.settled) revert RoundNotOpen();
-        if (block.timestamp <= settlementReadyAt(roundId)) revert TooEarly();
 
         (uint8 recipients, uint256 share, uint256 distributedPot) = _accountRound(roundId);
         round_.distributed = distributedPot;
@@ -430,13 +430,13 @@ contract StudyEscrow is ReentrancyGuard {
         emit Refunded(msg.sender, amount);
     }
 
-    /// @notice 7회차 정산 1주 뒤 잔액을 개근자(없으면 전원)에게 나누고, 개근자에게 배지를 발행한다.
+    /// @notice 7회차 정산 뒤 잔액을 개근자(없으면 전원)에게 나누고, 개근자에게 배지를 발행한다.
+    /// @dev FINALIZE_DELAY는 화면 안내용으로 남긴다. 호출은 7회차가 정산된 뒤 바로 가능하다.
     function finalizeStudy() external nonReentrant {
         if (finalized) revert AlreadyFinalized();
         if (status != Status.Active) revert InvalidStatus();
         Round storage last = rounds[TOTAL_ROUNDS];
         if (!last.settled) revert RoundNotSettled();
-        if (block.timestamp < uint256(last.settledAt) + FINALIZE_DELAY) revert TooEarly();
 
         finalized = true;
         status = Status.Finalized;

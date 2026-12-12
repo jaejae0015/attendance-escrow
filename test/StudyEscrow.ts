@@ -48,4 +48,29 @@ describe("배포된 컨트랙트 형태", function () {
     const members = await escrow.getMembers();
     expect(members).to.deep.equal([a.address, b.address]);
   });
+
+  it("확인 마감 전에도 회차 정산이 된다", async function () {
+    const [, a, b] = await ethers.getSigners();
+    const token = await ethers.deployContract("StudyDepositToken");
+    const sbt = await ethers.deployContract("StudyAttendanceSBT");
+    const escrow = await ethers.deployContract("StudyEscrow", [await token.getAddress(), await sbt.getAddress()]);
+    await (await sbt.setMinter(await escrow.getAddress())).wait();
+    await (await escrow.createStudy([a.address, b.address])).wait();
+
+    const amount = await escrow.DEPOSIT_AMOUNT();
+    for (const signer of [a, b]) {
+      await (await token.connect(signer).faucet()).wait();
+      await (await token.connect(signer).approve(await escrow.getAddress(), amount)).wait();
+      await (await escrow.connect(signer).deposit()).wait();
+    }
+    expect(await escrow.status()).to.equal(2n);
+
+    const now = BigInt((await ethers.provider.getBlock("latest"))!.timestamp);
+    await (await escrow.connect(a).openRound(now + 3n * 86400n, now + 5n * 86400n)).wait();
+    const readyAt = await escrow.settlementReadyAt(1);
+    expect(readyAt).to.be.greaterThan(now);
+
+    await (await escrow.connect(a).settleRound()).wait();
+    expect((await escrow.getRound(1)).settled).to.equal(true);
+  });
 });
